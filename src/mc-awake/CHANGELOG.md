@@ -8,6 +8,12 @@ Releases are cut with `scripts/release.sh`, which publishes the matching
 section of this file as the GitHub release notes — so this file is the
 single source of truth for what shipped.
 
+## [2.1.2] — 2026-12-12
+
+### Fixed
+- 固定 ARM64 与 x86_64 的最低部署版本为 macOS 13.0，修复 2.1.1 在 macOS 26.2 等较早系统上无法启动的问题。
+- 构建 Universal 2 通用应用，同时支持 Apple Silicon 与 Intel Mac；构建时验证两个架构及实际最低系统版本，避免 SDK 更新导致兼容性回退。
+
 ## [2.1.1] — 2026-11-11
 
 ### Fixed
