@@ -10,7 +10,9 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Resources/Info.plist)
-APP="build/McAwake.app"
+MIN_MACOS=$(/usr/libexec/PlistBuddy -c "Print LSMinimumSystemVersion" Resources/Info.plist)
+BUILD_DIR="${MC_AWAKE_BUILD_DIR:-build}"
+APP="$BUILD_DIR/McAwake.app"
 MC_AWAKE_LANGUAGE=$(/usr/bin/defaults read com.mcawake.app McAwakeLanguage 2>/dev/null || true)
 
 localized() {
@@ -33,14 +35,38 @@ if [ ! -f Resources/AppIcon.icns ]; then
 fi
 
 echo "$(localized "正在编译..." "Compiling...")"
-mkdir -p build
-swiftc -parse-as-library -O Sources/main.swift Sources/BatteryGuard.swift Sources/Localization.swift -o build/McAwake
+mkdir -p "$BUILD_DIR"
+for ARCH in arm64 x86_64; do
+  xcrun swiftc -target "${ARCH}-apple-macosx${MIN_MACOS}" \
+    -parse-as-library -O Sources/main.swift Sources/BatteryGuard.swift Sources/Localization.swift \
+    -o "$BUILD_DIR/McAwake-$ARCH"
+done
+xcrun lipo -create "$BUILD_DIR/McAwake-arm64" "$BUILD_DIR/McAwake-x86_64" \
+  -output "$BUILD_DIR/McAwake"
+
+# Reject releases whose actual deployment targets disagree with Info.plist.
+ARCHS=$(xcrun lipo -archs "$BUILD_DIR/McAwake")
+case "$ARCHS" in
+  "arm64 x86_64"|"x86_64 arm64") ;;
+  *) echo "ERROR: expected Universal 2, got $ARCHS" >&2; exit 1 ;;
+esac
+for ARCH in arm64 x86_64; do
+  ACTUAL_MIN=$(xcrun vtool -arch "$ARCH" -show-build "$BUILD_DIR/McAwake" | awk '$1 == "minos" { print $2 }')
+  if [ "$ACTUAL_MIN" != "$MIN_MACOS" ]; then
+    echo "ERROR: $ARCH minimum macOS is $ACTUAL_MIN, expected $MIN_MACOS" >&2
+    exit 1
+  fi
+done
 
 echo "$(localized "正在组装 ${APP}..." "Assembling ${APP}...")"
-rm -rf "$APP"
+if [ -e "$APP" ]; then
+  # Keep the previous build instead of deleting it.
+  PREVIOUS=$(mktemp -d "$BUILD_DIR/previous.XXXXXXXX")
+  mv "$APP" "$PREVIOUS/"
+fi
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp Resources/Info.plist "$APP/Contents/"
-cp build/McAwake "$APP/Contents/MacOS/"
+cp "$BUILD_DIR/McAwake" "$APP/Contents/MacOS/"
 cp Resources/AppIcon.icns \
    Resources/mcawake-auto.sh \
    Resources/com.mcawake.auto.plist \

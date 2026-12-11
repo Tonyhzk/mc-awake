@@ -123,7 +123,7 @@ quiet.
 
 此版本基于 [McAwake 上游项目](https://github.com/taufiqxr/McAwake) 二次开发；上游 Homebrew 包和发布文件不包含本项目的免重复授权修改。
 
-需要 macOS 13 或更新版本，以及 Xcode Command Line Tools。在本工作区根目录运行：
+支持 macOS 13 或更新版本，构建结果为 Universal 2 通用应用（ARM64 + x86_64），适用于 Apple Silicon 和 Intel Mac。从源码构建需要 Xcode Command Line Tools。在本工作区根目录运行：
 
 ```bash
 cd src/mc-awake

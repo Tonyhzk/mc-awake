@@ -12,7 +12,8 @@ McAwake 是一款 macOS 菜单栏工具，可在 MacBook 合盖后保持运行�
 
 ## 系统要求
 
-- macOS 13 或更高版本。
+- macOS 13 或更高版本（最低部署版本固定为 13.0）。
+- Universal 2 通用版，支持 Apple Silicon（ARM64）与 Intel（x86_64）Mac。
 - 管理员账号，用于首次安装守护进程，以及后续修复或更新。
 - 从源码构建需要 Xcode Command Line Tools。
 
